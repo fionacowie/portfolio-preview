@@ -34,6 +34,9 @@ window.startPencilBox = (BW_IN, BH_IN) => {
 
   const SIZES = { glitter: 1.2, bubbles: 1.5, stars: 1.8, birds: 1.8 };   // Fiona's chosen size per pencil (others default to 1)
   let picked = false, triedOne = false;   // nothing in hand when the box first opens
+  // Stars, re-locked by Fiona (4 Dec, Final Five v20): a springier landing, some stars tumble away, more sparkle once
+  // settled, pulses and small turns, fuller patches, and depth (far stars smaller, fainter and behind)
+  const STARFX = { fall: 0.35, sparkle: 2, pulseAmt: 1.4, full: 1.6, depth: 0.5 };
   const S = { brush: "glitter", hand: "right", size: 1, lag: 0.35, stars: "stay", starPal: "rosenew", starShapes: "fiona", starStyle: "drawn", starSparkle: "glitter", starDensity: 3, starPatch: 0.45, starSpread: 1.6, starTiny: 0, starBig: 1, starTwAmt: 3, starTwStr: 2, starGrain: 1.2, bubbles: "mix", grad: "aurora", gradWidth: "speed", light: "shimmer", finish: "riso", lift: "jump", sprayPal: "dreamy", sprayFinish: "grainy", sprayLift: "jump", sprayWidth: "speed", glitPal: "candy", glitWidth: "swell", glitLift: "jump", glitAmount: "lots", glitSparkle: "twinkle", glitTwinkle: 0.3, glitEdge: "dots", glitClump: 42, glitContrast: 0, glitDensity: 2.5, glitSettle: true, glitMix: 0, bubColour: 1.02, bubShine: 1.1, bubShift: 1, bubGlint: 1.5, bubEdge: 0.82, bubGrainAmt: 3.2, bubMix: true, bubWobble: true, bubWindow: false, bubGrain: true, bubShade: false, bubTintHi: false, bubRich: false, bubOverlap: true, bubWarm: 0.5, bubStyle: "pearl", bubPal: "candy", bubStarHi: true, bubSound: true, bubSoundVol: 1, bubApproach: false, birdMode: "away", birdCol: "dove", birdCount: 0.3, birdDist: 0, birdSpeed: 4, birdFlap: 1, birdFlock: 0, birdGrain: 1.3, birdSong: true, birdSongVol: 2, birdType: "swallow", flowerGap: 1, flowerScale: 1, flowerSpeed: 1, flowerWind: 1, flowerVary: 1, flowerGrain: 1.3, flowerWobble: 1.95 };
 
   const BRUSHES = [
@@ -66,6 +69,8 @@ window.startPencilBox = (BW_IN, BH_IN) => {
     }
     c.closePath();
   }
+  // a springier landing: grows past full size (to ~1.27×), dips under, settles, all before the star is stamped
+  const springIn = x => x <= 0 ? 0 : 1 - Math.exp(-4.5 * x) * Math.cos(10.5 * x) * (1 - x * x);
   const easeOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
 
   /* ---------- particles (everything that moves and then disappears) ---------- */
@@ -73,8 +78,8 @@ window.startPencilBox = (BW_IN, BH_IN) => {
   const MAX_P = 700;
   function spawn(p) {
     if (P.length >= MAX_P) {
-      if (p.kind === "startw" || p.kind === "nighttw") return;      // when busy, skip a new twinkle rather than cut another short
-      const i = P.findIndex(q => q.life !== Infinity && q.kind !== "startw" && q.kind !== "nighttw");
+      if (p.kind === "startw" || p.kind === "nighttw" || p.kind === "starpulse") return;      // when busy, skip a new twinkle rather than cut another short
+      const i = P.findIndex(q => q.life !== Infinity && q.kind !== "startw" && q.kind !== "nighttw" && q.kind !== "starpulse");
       P.splice(i < 0 ? 0 : i, 1);
     }
     p.age = 0; p.seed = Math.random() * 10; P.push(p);
@@ -194,7 +199,10 @@ window.startPencilBox = (BW_IN, BH_IN) => {
   function drawStar(c, p) {
     const k = p.age / p.life;
     if (p.stay) {
-      blitDrawn(c, p.x, p.y, p.r, p.rot, p.v, p.col, easeOutBack(Math.min(1, k))); return;
+      if (p.haze) { c.save(); c.globalAlpha = 1 - p.haze; }
+      blitDrawn(c, p.x, p.y, p.r, p.rot, p.v, p.col, springIn(Math.min(1, k)));
+      if (p.haze) c.restore();
+      return;
     }
     const s = k < 0.12 ? easeOutBack(k / 0.12) : 1 - 0.6 * ((k - 0.12) / 0.88);
     let a = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
@@ -202,6 +210,13 @@ window.startPencilBox = (BW_IN, BH_IN) => {
     c.save(); c.globalAlpha = a; blitDrawn(c, p.x, p.y, p.r, p.rot, p.v, p.col, s); c.restore();
   }
   // twinkles on stars resting on the paper: most dim and shrink a little (like the header), the odd one swells into a glow
+  // a settled star pulses (swells and settles back) or gives a small turn (with a slight swell so it covers itself),
+  // ending exactly as it was drawn
+  function drawStarPulse(c, p) {
+    const u = Math.min(1, p.age / p.life), b = Math.sin(Math.PI * u), a = p.amt || 1;
+    const sc = p.turn ? 1 + 0.12 * a * b : 1 + 0.22 * a * Math.pow(b, 1.4);
+    blitDrawn(c, p.x, p.y, p.r, p.rot + (p.turn || 0) * b, p.v, p.col, sc);
+  }
   function drawStarTwinkle(c, p) {
     const m = 0.5 - 0.5 * Math.cos(2 * Math.PI * p.age / p.life);
     c.save();
@@ -903,7 +918,7 @@ window.startPencilBox = (BW_IN, BH_IN) => {
     // plenty on the paper: the oldest settle onto it and stop moving
     while (blooms.length > 260) { const o = blooms.shift(); drawBloomAt(ink, o, 1, 1, 0); }
   }
-  const DRAW = { bird: drawBird, nighttw: drawNightTwinkle, startw: drawStarTwinkle, bubblepop: drawBubblePop, orb: drawOrb, star: drawStar, bubble: drawBubble, ring: drawRing, dot: drawDot, glint: drawGlint, fleck: drawFleck };
+  const DRAW = { bird: drawBird, nighttw: drawNightTwinkle, startw: drawStarTwinkle, starpulse: drawStarPulse, bubblepop: drawBubblePop, orb: drawOrb, star: drawStar, bubble: drawBubble, ring: drawRing, dot: drawDot, glint: drawGlint, fleck: drawFleck };
 
   /* ---------- brushes ---------- */
   // Each brush: step (min distance between points), begin(p), move(p, prev, dist), end()
@@ -915,6 +930,7 @@ window.startPencilBox = (BW_IN, BH_IN) => {
   const GLITTER = ["#D4AF37", "#E9C46A", "#F0D98C", "#E59AB8", "#D77FA6", "#B79CE0", "#8FB8DE", "#B8C0C8"];
 
   const settled = [];   // stars stamped onto the paper, used for twinkles
+  let starBrightAcc = 0, starPulseAcc = 0;
   // while a night-sky + stars stroke is being drawn, settled stars wait (drawn live, above the band)
   // until the band has been laid down, so the band never covers them
   let starComboPend = null;
@@ -923,8 +939,12 @@ window.startPencilBox = (BW_IN, BH_IN) => {
     stampStarNow(p);
   }
   function stampStarNow(p) {
+    // depth: far stars are fainter, and those further back than the middle land *behind* what's already on the paper
+    const back = p.haze > 0 && p.z < 0.5;
+    if (p.haze) { ink.save(); ink.globalAlpha = 1 - p.haze; if (back) ink.globalCompositeOperation = "destination-over"; }
     blitDrawn(ink, p.x, p.y, p.r, p.rot, p.v, p.col, 1);
-    if (settled.length < 4000) settled.push({ x: p.x, y: p.y, r: p.r, col: p.col, rot: p.rot, v: p.v });
+    if (p.haze) ink.restore();
+    if (settled.length < 4000) settled.push({ x: p.x, y: p.y, r: p.r, col: p.col, rot: p.rot, v: p.v, back });
   }
   // a natural mix: many small, a few large
   const starR = sz => Math.random() < S.starTiny
@@ -932,10 +952,15 @@ window.startPencilBox = (BW_IN, BH_IN) => {
     : (4.5 + 9 * Math.pow(Math.random(), 1.6)) * sz * S.starBig;
   // Fiona's small shapes (9–11) are chunkier, so they only ever appear small, as star dust
   const capStar = (v, r, sz) => v >= 100 && FIONA_STARS[v - 100].rel < 0.6 ? Math.min(r, 4.2 * sz) : r;
-  const starSpawn = (p, sz, w = 1) => { const v = pickStarShape(), rel = starRel(v); return S.stars === "stay" ? spawn({
-    kind: "star", stay: true, x: p.x + gauss() * 7 * sz * w, y: p.y + gauss() * 7 * sz * w,
+  const starSpawn = (p, sz, w = 1) => { const v = pickStarShape(), rel = starRel(v);
+    // some tumble away: a share of the stars pop out, spin and drift down, fading, while the rest settle into the trail
+    const stay = S.stars === "stay" && !(Math.random() < STARFX.fall);
+    // depth: z from 0 (far) to 1 (near); far stars smaller and fainter (haze = lower opacity over the paper)
+    const z = Math.random(), D = STARFX.depth, haze = D * 0.5 * Math.pow(1 - z, 1.5);
+    return stay ? spawn({
+    kind: "star", stay: true, x: p.x + gauss() * 7 * sz * w, y: p.y + gauss() * 7 * sz * w, z, haze,
     vx: gauss() * 30 * sz * w, vy: gauss() * 30 * sz * w, rot: rand(-0.5, 0.5), vr: rand(-1.2, 1.2), v,
-    r: capStar(v, starR(sz) * rel, sz), life: reduced ? 0.01 : rand(0.35, 0.55), col: pick(STAR_COLS[S.starPal] || STAR_COLS.gold),
+    r: capStar(v, starR(sz) * rel, sz) * (1 + D * (-0.3 + 0.45 * z)), life: reduced ? 0.01 : rand(0.35, 0.55), col: pick(STAR_COLS[S.starPal] || STAR_COLS.gold),
     move: (q, dt) => { const f = 1 - q.age / q.life; q.x += q.vx * dt * f; q.y += q.vy * dt * f; q.rot += q.vr * dt * f; },
     die: stampStar,
   }) : spawn({
@@ -1140,7 +1165,9 @@ window.startPencilBox = (BW_IN, BH_IN) => {
         for (let k = 1; k <= steps; k++) {
           const q = { x: prev.x + (p.x - prev.x) * k / steps, y: prev.y + (p.y - prev.y) * k / steps };
           this.L += d / steps; this.acc += d / steps;
-          const f = this.patch(), dens = (1 - V) + V * 2.2 * Math.pow(f, 1.6), wide = S.starSpread * ((1 - V) + V * (0.3 + 2.1 * f * f));
+          // fuller in places: only the dense patches get denser; × (1 + fall) because the tumbling stars are made on top,
+          // so the trail that stays keeps its fullness
+          const f = this.patch(), dens = ((1 - V) + V * 2.2 * STARFX.full * Math.pow(f, 1.6)) * (1 + STARFX.fall), wide = S.starSpread * ((1 - V) + V * (0.3 + 2.1 * f * f));
           const gap = 11 * this.sz / (S.starDensity * Math.max(0.12, dens));
           if (!(gap > 0.5)) continue;
           while (this.acc >= gap && made < 60) {
@@ -1972,13 +1999,38 @@ window.startPencilBox = (BW_IN, BH_IN) => {
       // mint and blush wink on and off across the stars; the stars themselves stay exactly as drawn.
       // Twinkle strength 100% ≈ the glitter's 30%; Twinkle amount scales how many.
       const v = 0.3 * S.starTwStr, gs = S.size;
-      starGlintAcc += dt * Math.min(48 + 70 * v, (5 + settled.length / 5) * (1 + 1.5 * v)) * S.starTwAmt * 0.75;
+      // sparkle when settled (200%): more and slightly bigger, brighter glints, and now and then a whole star softly
+      // catches the light
+      const k = STARFX.sparkle - 1;
+      starGlintAcc += dt * Math.min(48 + 70 * v, (5 + settled.length / 5) * (1 + 1.5 * v)) * S.starTwAmt * 0.75 * (1 + 0.6 * k);
       while (starGlintAcc >= 1) {
         starGlintAcc -= 1;
         const st = pick(settled), a = rand(0, 6.3), d = st.r * 0.45 * Math.sqrt(Math.random());
         spawn({ kind: "orb", x: st.x + Math.cos(a) * d, y: st.y + Math.sin(a) * d, vx: 0, vy: 0,
-                r: rand(3, 6.5) * gs * (1 + 0.6 * v) * Math.min(1.3, Math.max(0.6, st.r / 9)), life: rand(0.16, 0.36) + 0.12 * v,
-                tint: (Math.random() * ORB_TINTS.length) | 0, boost: Math.min(1, 0.65 * S.starTwStr) });
+                r: rand(3, 6.5) * gs * (1 + 0.6 * v) * Math.min(1.3, Math.max(0.6, st.r / 9)) * (1 + 0.2 * k), life: rand(0.16, 0.36) + 0.12 * v + 0.06 * k,
+                tint: (Math.random() * ORB_TINTS.length) | 0, boost: Math.min(1, 0.65 * S.starTwStr + 0.15 * k) });
+      }
+      if (!reduced) {
+        if (k > 0) {
+          starBrightAcc += dt * Math.min(14, 1 + settled.length / 12) * k;
+          while (starBrightAcc >= 1) {
+            starBrightAcc -= 1;
+            const st = pick(settled);
+            if (st.back) continue;              // stars at the back stay still, so they never jump in front
+            spawn({ kind: "startw", x: st.x, y: st.y, vx: 0, vy: 0, r: st.r, col: st.col, rot: st.rot, v: st.v, glow: true, life: rand(0.6, 1.1) });
+          }
+        }
+        // pulses and small turns: now and then a star swells and settles, or turns a little way and back
+        const pa = STARFX.pulseAmt;
+        starPulseAcc += dt * Math.min(4, 0.6 + settled.length / 60) * pa;
+        while (starPulseAcc >= 1) {
+          starPulseAcc -= 1;
+          const st = pick(settled), turn = Math.random() < 0.5;
+          if (st.back) continue;
+          spawn({ kind: "starpulse", x: st.x, y: st.y, vx: 0, vy: 0, r: st.r, col: st.col, rot: st.rot, v: st.v,
+                  amt: Math.sqrt(pa), turn: turn ? (Math.random() < 0.5 ? -1 : 1) * rand(0.2, 0.35) * Math.sqrt(pa) : 0,
+                  life: turn ? rand(0.9, 1.3) : rand(0.6, 0.9) });
+        }
       }
     } else if (settled.length) {
       starGlintAcc += dt * Math.min(28, 1.5 + settled.length / 5) * S.starTwAmt;
