@@ -107,15 +107,12 @@
 .pj-media.is-thick { border: var(--pj-join) solid #000; }
 /* a video cropped to its saved shape: the frame has the shape, the video is placed inside it */
 .pj-media.is-framed, .pj-media.is-video { aspect-ratio: var(--frame); }
-/* the video's edge reaches 1px past the box on every side: browsers soften a scaled video's outer pixels against what's
-   behind them, which showed as a faint light line along the bottom */
 /* every video reaches 2px past its box on every side, and the box is its own layer so the box and the video it clips scroll as
    one piece. Browsers soften a scaled video's outer pixels against what's behind them (light in Chrome, dark in iOS Safari,
    where it flickered while scrolling), so those pixels must stay outside the box */
 .pj-media.is-video > video { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); max-width: none; object-fit: cover; }
-.pj-media.is-framed > video { object-fit: cover; }
 .pj-media:has(> video) { background: none; transform: translateZ(0); }
-.pj-media.is-framed > video { position: absolute; max-width: none; height: auto; }
+.pj-media.is-framed > video { position: absolute; max-width: none; object-fit: cover; }   /* size and position set on the video */
 /* no caption: the next block sits as close as the images in a row */
 .pj-section .pj-col > [data-nocap] + .pj-block { margin-top: var(--pj-row-gap); }
 

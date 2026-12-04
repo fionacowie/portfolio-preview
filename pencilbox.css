@@ -372,3 +372,7 @@ html.pb-locked .play-cards > :not(.pb-card) { transform: translateX(-300vw); }
   pointer-events: none; transition: opacity .3s ease;
 }
 .pb-tin:not([data-state="closed"])::before { opacity: 0; transition: none; }
+
+/* Safari: hide the front's contents (baked canvas, artwork, grain) from behind too, not just the face itself.
+   Safari showed the front artwork, mirrored, on the open lid when hovering (4 Dec). */
+.pb-face > * { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
