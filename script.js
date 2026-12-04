@@ -22,6 +22,11 @@
     }
 })();
 
+// Arriving at a #section from another page (e.g. back from a project page): land there straight away,
+// not with a smooth scroll down from the top. Smooth scrolling is switched back on once the page has loaded.
+const arrivingAtHash = !!window.location.hash;
+if (arrivingAtHash) document.documentElement.style.scrollBehavior = 'auto';
+
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize all functionality
     initNavigation();
@@ -158,7 +163,7 @@ function initPageTransitions() {
     });
 
     // Intercept back-to-home links on case study pages
-    const backHomeLinks = document.querySelectorAll('a[href*="index.html"], .back-home');
+    const backHomeLinks = document.querySelectorAll('a[href*="index.html"]:not([data-no-slide]), .back-home:not([data-no-slide])');
     backHomeLinks.forEach(link => {
         link.addEventListener('click', function(e) {
             if (e.isTrusted && !isTransitioning && !e.defaultPrevented) {
@@ -727,8 +732,14 @@ function handleMotionPreferences() {
         }
     }
     
-    // Initial check
-    updateMotionPreferences(prefersReducedMotion);
+    // Initial check (after the landing jump when arriving at a #section)
+    if (arrivingAtHash && document.readyState !== 'complete') {
+        window.addEventListener('load', function() {
+            setTimeout(function() { updateMotionPreferences(prefersReducedMotion); }, 300);
+        });
+    } else {
+        updateMotionPreferences(prefersReducedMotion);
+    }
     
     // Listen for changes
     prefersReducedMotion.addEventListener('change', updateMotionPreferences);
