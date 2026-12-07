@@ -377,3 +377,8 @@ html.pb-locked .play-cards > :not(.pb-card) { transform: translateX(-300vw); }
    and ignore its backface-visibility: the front artwork showed, mirrored, on the open lid when hovering (4 Dec).
    Replaces the first try (backface-visibility on the face's contents), which didn't help. */
 .pb-face.front { -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+
+/* "See behind the scenes" button under the card: on phones the open lid hangs below the card and the button showed in front
+   of it, so it hides at the tap and fades back once the lid is shut (data-ext is set by pencilbox.js on phones only) (7 Dec) */
+.pb-bts { transition: opacity .3s ease; }
+.pb-card[data-ext="on"] .pb-bts { opacity: 0; visibility: hidden; transition: none; }
