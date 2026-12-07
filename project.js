@@ -79,7 +79,10 @@
   /* nothing starts the moment the page appears: videos wait until it has settled (~0.7 s) */
   var settled = false;
   setTimeout(function () { settled = true; if (!document.hidden) visible.forEach(play); }, 700);
-  function play(v) { if (!settled) return; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  function play(v) {
+    if (!settled || v.dataset.userPaused) return;       /* a video someone paused stays paused */
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
   if (!reduce) {
     if (hasIO) {
       var near = new IntersectionObserver(function (es) {
@@ -100,6 +103,23 @@
     } else vids.forEach(function (v) { v.preload = 'auto'; visible.add(v); });
     document.addEventListener('visibilitychange', function () {
       visible.forEach(function (v) { if (document.hidden) v.pause(); else play(v); });
+    });
+  }
+
+  /* ---- pause button on each video (not with reduced motion: the videos already show their own controls) ---- */
+  var PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pj-i-pause" d="M8 5.5h3v13H8zM13 5.5h3v13h-3z" fill="currentColor"/><path class="pj-i-play" d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
+  if (!reduce) {
+    vids.forEach(function (v) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pj-pause'; b.innerHTML = PAUSE_ICON;
+      function label() { var off = !!v.dataset.userPaused; b.setAttribute('aria-label', off ? 'Play video' : 'Pause video'); b.classList.toggle('is-paused', off); }
+      b.addEventListener('click', function () {
+        if (v.dataset.userPaused) { delete v.dataset.userPaused; if (visible.has(v)) play(v); }
+        else { v.dataset.userPaused = '1'; v.pause(); }
+        label();
+      });
+      label();
+      v.parentNode.appendChild(b);
     });
   }
 

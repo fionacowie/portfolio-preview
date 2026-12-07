@@ -112,6 +112,11 @@
    where it flickered while scrolling), so those pixels must stay outside the box */
 .pj-media.is-video > video { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); max-width: none; object-fit: cover; }
 .pj-media:has(> video) { background: none; transform: translateZ(0); }
+/* iOS Safari still showed a fine line flickering grey to black round the videos (4 Dec): clip with clip-path as well as
+   overflow (Safari clips a playing video more reliably that way), and paint a 2px frame of the page cream over the
+   video's very edge, so no edge pixel can show whatever Safari does with it */
+.pj-media.is-video, .pj-media.is-framed { clip-path: inset(0); }
+.pj-media.is-video::after, .pj-media.is-framed::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 2px var(--pj-paper); }
 .pj-media.is-framed > video { position: absolute; max-width: none; object-fit: cover; }   /* size and position set on the video */
 /* no caption: the next block sits as close as the images in a row */
 .pj-section .pj-col > [data-nocap] + .pj-block { margin-top: var(--pj-row-gap); }
@@ -143,6 +148,25 @@
 /* buttons: the site's .cta-button, in a row */
 .pj-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .pj-buttons .cta-button { margin-top: 0; }
+
+/* pause button on each video: always shown on phones (slightly see-through); on laptops only while the pointer is over the
+   video, when it has keyboard focus, or once the video is paused. Same square style as the speaker button */
+.pj-pause {
+  all: unset; box-sizing: border-box; position: absolute; right: 10px; bottom: 10px; z-index: 3;
+  width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer;
+  background: rgba(246, 243, 239, .82); color: #000; border: 1.5px solid #000;
+  opacity: .8; transition: opacity .2s ease, background .2s ease;
+}
+.pj-pause svg { width: 18px; height: 18px; }
+.pj-pause .pj-i-play, .pj-pause.is-paused .pj-i-pause { display: none; }
+.pj-pause.is-paused .pj-i-play { display: inline; }
+@media (hover: hover) {
+  .pj-pause { opacity: 0; }
+  .pj-media:hover > .pj-pause, .pj-pause:focus-visible, .pj-pause.is-paused { opacity: 1; }
+  .pj-pause:hover { background: var(--pj-hi); }
+}
+.pj-pause:focus-visible { outline: 2px solid var(--pj-coral); outline-offset: 2px; }
+.pj-sound ~ .pj-pause { right: 58px; }
 
 /* speaker button, for a video marked data-sound (none at the moment) */
 .pj-sound { all: unset; box-sizing: border-box; position: absolute; right: 12px; bottom: 12px; z-index: 3; width: 40px; height: 40px; display: grid; place-items: center; background: var(--pj-paper); color: #000; border: 1.5px solid #000; cursor: pointer; }

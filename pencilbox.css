@@ -373,6 +373,7 @@ html.pb-locked .play-cards > :not(.pb-card) { transform: translateX(-300vw); }
 }
 .pb-tin:not([data-state="closed"])::before { opacity: 0; transition: none; }
 
-/* Safari: hide the front's contents (baked canvas, artwork, grain) from behind too, not just the face itself.
-   Safari showed the front artwork, mirrored, on the open lid when hovering (4 Dec). */
-.pb-face > * { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* Safari: the front face needs a 3D transform of its own (the classic flip-card fix), or Safari can flatten it into the lid
+   and ignore its backface-visibility: the front artwork showed, mirrored, on the open lid when hovering (4 Dec).
+   Replaces the first try (backface-visibility on the face's contents), which didn't help. */
+.pb-face.front { -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
