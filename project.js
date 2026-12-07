@@ -108,7 +108,6 @@
 
   /* ---- pause button on each video (not with reduced motion: the videos already show their own controls) ---- */
   var PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pj-i-pause" d="M8 5.5h3v13H8zM13 5.5h3v13h-3z" fill="currentColor"/><path class="pj-i-play" d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
-  var touchOnly = window.matchMedia('(hover: none)').matches;
   if (!reduce) {
     vids.forEach(function (v) {
       var b = document.createElement('button');
@@ -122,8 +121,9 @@
       b.addEventListener('click', toggle);
       label();
       v.parentNode.appendChild(b);
-      /* phones: tapping the video itself does the same (a touch that moves to scroll never counts as a tap) */
-      if (touchOnly) v.parentNode.addEventListener('click', function (e) { if (!b.contains(e.target)) toggle(); });
+      /* clicking or tapping the video itself does the same (on phones, a touch that moves to scroll never counts as a tap) */
+      v.parentNode.classList.add('is-pausable');
+      v.parentNode.addEventListener('click', function (e) { if (!b.contains(e.target)) toggle(); });
     });
   }
 

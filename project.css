@@ -166,6 +166,7 @@
   .pj-pause:hover { background: var(--pj-hi); }
 }
 .pj-pause:focus-visible { outline: 2px solid var(--pj-coral); outline-offset: 2px; }
+.pj-media.is-pausable { cursor: pointer; }                              /* the whole video pauses / plays on click */
 .pj-sound ~ .pj-pause { right: 58px; }
 /* phones (always visible): smaller and quieter, so it doesn't dominate the shallow 32:9 videos; the tap area stays 44px */
 @media (hover: none) {
