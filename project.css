@@ -167,6 +167,15 @@
 }
 .pj-pause:focus-visible { outline: 2px solid var(--pj-coral); outline-offset: 2px; }
 .pj-sound ~ .pj-pause { right: 58px; }
+/* phones (always visible): smaller and quieter, so it doesn't dominate the shallow 32:9 videos; the tap area stays 44px */
+@media (hover: none) {
+  .pj-pause { width: 28px; height: 28px; right: 6px; bottom: 6px; opacity: 1; color: rgba(0, 0, 0, .7);
+              background: rgba(246, 243, 239, .72); border: 1px solid rgba(0, 0, 0, .3); }
+  .pj-pause::before { content: ""; position: absolute; inset: -8px; }
+  .pj-pause svg { width: 14px; height: 14px; }
+  .pj-pause.is-paused { color: #000; border-color: rgba(0, 0, 0, .55); }
+  .pj-sound ~ .pj-pause { right: 50px; }
+}
 
 /* speaker button, for a video marked data-sound (none at the moment) */
 .pj-sound { all: unset; box-sizing: border-box; position: absolute; right: 12px; bottom: 12px; z-index: 3; width: 40px; height: 40px; display: grid; place-items: center; background: var(--pj-paper); color: #000; border: 1.5px solid #000; cursor: pointer; }
