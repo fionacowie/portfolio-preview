@@ -382,3 +382,8 @@ html.pb-locked .play-cards > :not(.pb-card) { transform: translateX(-300vw); }
    of it, so it hides at the tap and fades back once the lid is shut (data-ext is set by pencilbox.js on phones only) (7 Dec) */
 .pb-bts { transition: opacity .3s ease; }
 .pb-card[data-ext="on"] .pb-bts { opacity: 0; visibility: hidden; transition: none; }
+
+/* phones: while the box opens (and until the lid is shut again) the postcard card below is hidden. iOS Safari drew it over
+   the band's extension under the hanging lid, so dark postcard showed at the sides. It's off screen or covered at that
+   moment anyway (7 Dec) */
+.pb-card[data-ext="on"] ~ .pc-card { visibility: hidden; }
